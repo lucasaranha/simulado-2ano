@@ -12,6 +12,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--fundo);color:var(--tinta);font-family:'Fraunces',Georgia,serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
 main{max-width:640px;margin:0 auto;padding:28px 20px 48px;display:flex;flex-direction:column;gap:22px}
 h1{margin:0;font-size:28px;line-height:1.2}
@@ -66,6 +67,7 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
   <div style="display:flex;flex-direction:column;gap:8px">
     <h1>Simulado · 2º ano</h1>
     <p class="lead">Aprendizado de máquina, Python, o filme Matrix e realidade aumentada e virtual. São 40 questões; marque uma alternativa em cada.</p>
+    <p class="lead" style="font-size:14px">Fique nesta página até enviar. Sair dela (trocar de aplicativo ou de aba) fica registrado para o professor.</p>
   </div>
 
   <section class="cartao" aria-label="Identificação">
@@ -73,7 +75,13 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
     <div class="campo"><label for="turma">Turma</label><input id="turma" type="text" placeholder="Ex.: 2º A"></div>
   </section>
 
-  <form id="form" novalidate>
+  <section class="cartao" id="fechado" aria-live="polite" hidden>
+    <p class="perg" id="fechado-titulo">Carregando o simulado…</p>
+    <p class="lead" id="fechado-texto" hidden>Preencha seu nome e sua turma e aguarde. As questões aparecem aqui assim que o professor liberar.</p>
+    <button class="btn" type="button" id="verificar" hidden>Verificar de novo</button>
+  </section>
+
+  <form id="form" novalidate hidden>
     <div id="questoes" style="display:flex;flex-direction:column;gap:14px"></div>
     <div style="display:flex;flex-direction:column;gap:12px;margin-top:22px">
       <div id="aviso" class="aviso" role="alert" hidden></div>
@@ -95,46 +103,65 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
   const LETRAS = "ABCD";
   const CHAVE = "simulado-2ano-rascunho";
   const $ = (id) => document.getElementById(id);
-  $("modo").hidden = LIGADO;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  $("modo").hidden = LIGADO;
 
-  // monta as questões
-  let html = "", secao = "";
-  Q.forEach((q, i) => {
-    if (q.secao !== secao) { secao = q.secao; html += `<h2>${esc(secao)}</h2>`; }
-    html += `<section class="cartao q" id="q${i + 1}">
-      <span class="num">Questão ${i + 1}</span>
+  // rascunho neste aparelho: respostas, ordem sorteada e saídas da página (recarregar não apaga nada)
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (e) {}
+  d = d || {};
+  // identificador deste envio: se o aluno tocar em Enviar duas vezes, a planilha anota uma só
+  const envio = /^[a-z0-9]{8,32}$/.test(d.envio || "") ? d.envio : Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const semente = Number.isInteger(d.semente) ? d.semente : Math.floor(Math.random() * 2147483646) + 1;
+  let inicio = Number(d.inicio) || 0;   // quando as questões apareceram pela primeira vez
+  let saidas = Number(d.saidas) || 0;   // quantas vezes saiu da página
+  let foraMs = Number(d.foraMs) || 0;   // tempo total fora da página
+  let saiuEm = Number(d.saiuEm) || 0;   // saiu e ainda não voltou (inclui fechar a aba e abrir de novo)
+  if (saiuEm) { foraMs += Math.max(0, Date.now() - saiuEm); saiuEm = 0; }
+
+  // embaralha a ordem das seções, das questões e das alternativas. A ordem é fixa para cada
+  // aluno (fica no rascunho), e a planilha recebe tudo na ordem original, com as letras originais.
+  function sorteio(s) {
+    return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function embaralhar(lista, rnd) {
+    const a = lista.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  const rnd = sorteio(semente);
+  let html = "", n = 0;
+  embaralhar([...new Set(Q.map((q) => q.secao))], rnd).forEach((secao) => {
+    html += `<h2>${esc(secao)}</h2>`;
+    embaralhar(Q.map((_, i) => i).filter((i) => Q[i].secao === secao), rnd).forEach((i) => {
+      const q = Q[i];
+      n++;
+      html += `<section class="cartao q" id="p${n}" data-q="${i}" data-n="${n}">
+      <span class="num">Questão ${n}</span>
       <p class="perg">${esc(q.pergunta)}</p>
       ${q.codigo ? `<pre><code>${esc(q.codigo)}</code></pre>` : ""}
-      <fieldset><legend class="sr-only">Alternativas da questão ${i + 1}</legend>
-        ${q.alternativas.map((a, j) => `<label class="alt"><input class="sr-only" type="radio" name="q${i}" value="${LETRAS[j]}"><span class="l">${LETRAS[j]}</span><span>${esc(a)}</span></label>`).join("")}
+      <fieldset><legend class="sr-only">Alternativas da questão ${n}</legend>
+        ${embaralhar(q.alternativas.map((_, j) => j), rnd).map((j, k) => `<label class="alt"><input class="sr-only" type="radio" name="q${i}" value="${LETRAS[j]}"><span class="l">${LETRAS[k]}</span><span>${esc(q.alternativas[j])}</span></label>`).join("")}
       </fieldset>
     </section>`;
+    });
   });
   $("questoes").innerHTML = html;
 
-  // rascunho neste aparelho (se a página recarregar, nada se perde)
+  // respostas sempre na ordem original das questões, com a letra original ("-" = em branco)
   function lerRespostas() {
     return Q.map((_, i) => { const m = document.querySelector(`input[name="q${i}"]:checked`); return m ? m.value : "-"; }).join("");
   }
-  // identificador deste envio: se o aluno tocar em Enviar duas vezes, a planilha anota uma só
-  let envio = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   function salvarRascunho() {
-    try { localStorage.setItem(CHAVE, JSON.stringify({ nome: $("nome").value, turma: $("turma").value, r: lerRespostas(), envio })); } catch (e) {}
+    try { localStorage.setItem(CHAVE, JSON.stringify({ nome: $("nome").value, turma: $("turma").value, r: lerRespostas(), envio, semente, inicio, saidas, foraMs, saiuEm })); } catch (e) {}
   }
-  try {
-    const d = JSON.parse(localStorage.getItem(CHAVE) || "null");
-    if (d) {
-      if (/^[a-z0-9]{8,32}$/.test(d.envio || "")) envio = d.envio;
-      $("nome").value = d.nome || ""; $("turma").value = d.turma || "";
-      [...(d.r || "")].forEach((c, i) => { const el = document.querySelector(`input[name="q${i}"][value="${c}"]`); if (el) el.checked = true; });
-    }
-  } catch (e) {}
+  $("nome").value = d.nome || ""; $("turma").value = d.turma || "";
+  [...(d.r || "")].forEach((c, i) => { const el = document.querySelector(`input[name="q${i}"][value="${c}"]`); if (el) el.checked = true; });
 
   function atualizar() {
-    const n = [...lerRespostas()].filter((c) => c !== "-").length;
-    $("cont").textContent = n;
-    $("barra").style.width = (100 * n / Q.length) + "%";
+    const feitas = [...lerRespostas()].filter((c) => c !== "-").length;
+    $("cont").textContent = feitas;
+    $("barra").style.width = (100 * feitas / Q.length) + "%";
   }
   document.addEventListener("change", (ev) => {
     const q = ev.target.closest && ev.target.closest(".q");
@@ -143,6 +170,49 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
   });
   ["nome", "turma"].forEach((id) => $(id).addEventListener("input", () => { $(id).classList.remove("falta"); salvarRascunho(); }));
   atualizar();
+
+  // saídas da página: trocar de aba ou de aplicativo, bloquear a tela, clicar em outra janela.
+  // Conta a partir do momento em que as questões aparecem e para quando as respostas são enviadas.
+  let contando = false, fora = false;
+  const estaFora = () => document.visibilityState === "hidden" || !document.hasFocus();
+  function verFora() {
+    if (!contando) return;
+    const agora = estaFora();
+    if (agora === fora) return;
+    fora = agora;
+    if (agora) { saidas++; saiuEm = Date.now(); }
+    else if (saiuEm) { foraMs += Date.now() - saiuEm; saiuEm = 0; }
+    salvarRascunho();
+  }
+  document.addEventListener("visibilitychange", verFora);
+  ["blur", "focus", "pagehide", "pageshow"].forEach((ev) => window.addEventListener(ev, verFora));
+
+  function comecar() {
+    clearTimeout(espera);
+    $("fechado").hidden = true;
+    $("form").hidden = false;
+    if (!inicio) inicio = Date.now();
+    contando = true;
+    fora = estaFora(); // se a página abrir sem foco, só conta a partir da primeira volta
+    salvarRascunho();
+  }
+
+  // abrir e fechar: o professor marca "Aberto" na aba Controle da planilha
+  let espera = 0;
+  async function verificar() {
+    clearTimeout(espera);
+    $("verificar").disabled = true;
+    let aberto = true; // se não der para perguntar, mostra as questões: o servidor confere de novo no envio
+    try { const j = await (await fetch(SERVIDOR)).json(); aberto = j.aberto !== false; } catch (e) {}
+    $("verificar").disabled = false;
+    if (aberto) return comecar();
+    $("fechado-titulo").textContent = "O simulado ainda não foi liberado.";
+    $("fechado-texto").hidden = false;
+    $("verificar").hidden = false;
+    espera = setTimeout(verificar, 30000 + Math.random() * 10000);
+  }
+  $("verificar").addEventListener("click", verificar);
+  if (LIGADO) { $("fechado").hidden = false; verificar(); } else comecar();
 
   // Só mostra "Respostas enviadas" quando a planilha confirma. Se falhar, o aluno tenta de novo
   // (as respostas continuam salvas no aparelho, e a planilha não duplica o mesmo envio).
@@ -169,12 +239,13 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
       return;
     }
     const r = lerRespostas();
-    const brancos = [...r].map((c, i) => (c === "-" ? i + 1 : 0)).filter(Boolean);
-    document.querySelectorAll(".q").forEach((el, i) => el.classList.toggle("falta", r[i] === "-"));
+    const cartoes = [...document.querySelectorAll(".q")];
+    cartoes.forEach((el) => el.classList.toggle("falta", r[+el.dataset.q] === "-"));
+    const brancos = cartoes.filter((el) => r[+el.dataset.q] === "-").map((el) => +el.dataset.n);
     if (brancos.length && !confirmouBrancos) {
       confirmouBrancos = true;
       aviso.innerHTML = `Você deixou ${brancos.length === 1 ? "1 questão" : brancos.length + " questões"} em branco: ` +
-        brancos.map((n) => `<a href="#q${n}">${n}</a>`).join(", ") +
+        brancos.map((num) => `<a href="#p${num}">${num}</a>`).join(", ") +
         `. Toque em um número para ir até ela, ou toque em Enviar de novo para mandar assim mesmo.`;
       aviso.hidden = false;
       return;
@@ -182,8 +253,11 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
     const btn = $("enviar");
     btn.disabled = true; btn.textContent = "Enviando…";
     try {
-      if (LIGADO) await enviarDados({ acao: "enviarRespostas", dados: { envio, nome, turma, respostas: r } });
+      const corpo = { envio, nome, turma, respostas: r, saidas, foraSeg: Math.round(foraMs / 1000),
+        duracaoSeg: inicio ? Math.round((Date.now() - inicio) / 1000) : 0 };
+      if (LIGADO) await enviarDados({ acao: "enviarRespostas", dados: corpo });
       else await new Promise((ok) => setTimeout(ok, 600)); // modo de teste: não envia nada
+      contando = false;
       try { localStorage.removeItem(CHAVE); } catch (e) {}
       $("topo").hidden = true;
       $("principal").innerHTML = `<div class="fim">

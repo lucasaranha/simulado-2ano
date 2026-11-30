@@ -7,8 +7,10 @@ responde, então recarregar a página não apaga nada.
 
 - **A página** fica no GitHub Pages (`index.html` + `config.js`).
 - **As respostas** vão para o Google Drive do professor pelo Google Apps Script
-  (`apps-script/Code.gs`): a planilha **Simulado 2º ano · respostas**, com uma linha
-  por aluno (data, nome, turma, acertos, questões em branco e a letra de cada questão).
+  (`apps-script/Code.gs`): a planilha **Simulado 2º ano · respostas**.
+  - Aba **Respostas**: uma linha por aluno, com data, nome, turma, acertos, questões em
+    branco, saídas da página, tempo fora, duração e a letra de cada questão (Q1 a Q40).
+  - Aba **Controle**: a caixinha **Aberto** e o **gabarito**.
 
 ```
 index.html            página dos alunos (as questões ficam no bloco <script id="dados">)
@@ -20,31 +22,47 @@ apps-script/appsscript.json
 Enquanto `config.js` estiver sem link, a página funciona em **modo de teste**: mostra
 "Versão de teste" no topo e não envia nada.
 
+## Contra cola
+
+- **Ordem embaralhada.** Cada aluno vê as seções, as questões e as alternativas numa ordem
+  diferente. A ordem fica fixa para ele (recarregar não muda). A planilha recebe tudo na
+  ordem e nas letras originais, então o gabarito é um só.
+- **Abrir e fechar.** Com **Aberto** desmarcado, a página mostra "O simulado ainda não foi
+  liberado" (e confere de novo a cada ~30 s), e o servidor recusa envios. Marque no começo da
+  aula e desmarque **depois que todos enviarem**: quem enviar com o simulado fechado recebe um
+  aviso, e as respostas continuam salvas no aparelho.
+- **Saídas da página e tempo.** A página conta quantas vezes o aluno saiu dela (trocou de aba
+  ou de aplicativo, bloqueou a tela, clicou em outra janela), quanto tempo ficou fora e quanto
+  tempo levou do começo ao envio. O aluno é avisado de que isso fica registrado. É indício,
+  não prova: uma notificação ou recarregar a página também contam.
+- **Limites.** As questões estão no código da página e neste repositório público: quem achar
+  o repositório consegue ler antes. Nada impede o aluno de usar outro aparelho.
+
 ## Ligar o servidor (uma vez)
 
 1. Abra https://script.google.com › **Novo projeto** e renomeie para **Simulado 2º ano**.
-2. No arquivo `Código.gs`, apague tudo e cole o conteúdo de `apps-script/Code.gs`.
-3. Se quiser a correção automática, preencha `GABARITO` com as 40 letras, **só no editor
-   do Apps Script**. Não coloque o gabarito no GitHub: o repositório é público. Salve.
-4. No topo, escolha a função **configurar** › **Executar** › **Revisar permissões**.
+2. No arquivo `Código.gs`, apague tudo e cole o conteúdo de `apps-script/Code.gs`. Salve.
+3. No topo, escolha a função **configurar** › **Executar** › **Revisar permissões**.
    Quando aparecer "O Google não verificou este app": **Avançado** ›
    **Acessar Simulado 2º ano (não seguro)** › **Permitir**. É normal, porque o app é seu.
    O link da planilha aparece no registro de execução.
+4. Na planilha, aba **Controle**, cole o gabarito em **B2** (40 letras). A célula B4 diz se
+   está certo. O gabarito fica só na planilha: não coloque no GitHub, que é público.
 5. **Implantar** › **Nova implantação** › engrenagem › **App da Web**.
    Executar como: **Eu**. Quem pode acessar: **Qualquer pessoa**. **Implantar**.
 6. Copie o **URL do app da Web** (termina em `/exec`) e cole em `config.js`, entre as aspas de `servidor`.
 
-Para conferir: abrir o link `/exec` no navegador mostra `{"ok":true,...}`. Depois, faça um
-envio de teste pela página e veja a linha aparecer na planilha.
+Para conferir: abrir o link `/exec` no navegador mostra `{"ok":true,...,"aberto":false}`.
+Uma implantação nova pode levar alguns minutos para responder sem pedir login.
 
 ## Mudanças depois
 
-- **Mudou o Code.gs?** Implantar › Gerenciar implantações › lápis › Versão: **Nova versão** › Implantar.
-  O link `/exec` continua o mesmo.
-- **Preencheu ou corrigiu o gabarito depois que chegaram respostas?** Salve e rode a função
-  **recalcularAcertos**. Não precisa implantar de novo para isso, mas precisa para que os
-  próximos envios já cheguem corrigidos.
+- **Colou uma versão nova do Code.gs?** Rode **configurar** de novo (ajusta a planilha sem
+  perder nada) e faça Implantar › Gerenciar implantações › lápis › Versão: **Nova versão** ›
+  Implantar. O link `/exec` continua o mesmo.
+- **Gabarito:** é só editar a célula B2 da aba Controle. A coluna "Acertos" se atualiza
+  sozinha, inclusive nas respostas que já chegaram. Não precisa implantar de novo.
 - **Trocar as questões:** edite o bloco `<script id="dados">` no `index.html`. Se mudar a
   quantidade, troque também o `40` no topo da página e `TOTAL` no `Code.gs`.
 - Se o aluno tocar em Enviar duas vezes, a planilha anota uma só.
-- Qualquer pessoa com o link consegue enviar. Divulgue só para as turmas.
+- Qualquer pessoa com o link consegue enviar enquanto o simulado estiver aberto.
