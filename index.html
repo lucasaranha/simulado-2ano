@@ -144,18 +144,13 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
   ["nome", "turma"].forEach((id) => $(id).addEventListener("input", () => { $(id).classList.remove("falta"); salvarRascunho(); }));
   atualizar();
 
+  // Só mostra "Respostas enviadas" quando a planilha confirma. Se falhar, o aluno tenta de novo
+  // (as respostas continuam salvas no aparelho, e a planilha não duplica o mesmo envio).
   async function enviarDados(corpo) {
-    const body = JSON.stringify(corpo);
-    try {
-      const r = await fetch(SERVIDOR, { method: "POST", body });
-      const j = await r.json();
-      if (!j.ok) { const e = new Error(j.erro || "erro na planilha"); e.paraAluno = j.erro || ""; throw e; }
-      return true;
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e; // a planilha respondeu, mas com erro
-      await fetch(SERVIDOR, { method: "POST", mode: "no-cors", body }); // segunda via, sem ler a resposta
-      return true;
-    }
+    const r = await fetch(SERVIDOR, { method: "POST", body: JSON.stringify(corpo) });
+    const j = await r.json();
+    if (!j.ok) { const e = new Error(j.erro || "erro na planilha"); e.paraAluno = j.erro || ""; throw e; }
+    return true;
   }
 
   let confirmouBrancos = false;
