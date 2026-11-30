@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulado 2º ano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&display=swap">
+<style>
+:root{--fundo:#F4F9E9;--tinta:#153243;--azul:#284B63;--sel:#DCE6EC;--cinza:#EEF0EB;--borda:#B4B8AB;--suave:#E1E4DC;--muted:#4E5A63;--erro:#8E3A2F;--erro-bg:#F5E4DF;--ok:#2F5640;--ok-bg:#E1ECDF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fundo);color:var(--tinta);font-family:'Fraunces',Georgia,serif;-webkit-font-smoothing:antialiased}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+main{max-width:640px;margin:0 auto;padding:28px 20px 48px;display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font-size:28px;line-height:1.2}
+h2{margin:18px 0 0;font-size:20px}
+p{margin:0}
+.lead{font-size:16px;line-height:1.5;color:var(--muted)}
+
+.topo{position:sticky;top:0;z-index:5;background:var(--fundo);border-bottom:1px solid var(--suave)}
+.topo-in{max-width:640px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.topo-in b{font-variant-numeric:tabular-nums}
+.barra{height:4px;background:var(--suave)}
+.barra div{height:4px;width:0;background:var(--azul);transition:width .2s ease}
+
+.cartao{background:#FFFFFF;border:1px solid var(--suave);border-radius:14px;padding:18px 16px;display:flex;flex-direction:column;gap:14px}
+.campo{display:flex;flex-direction:column;gap:8px}
+.campo label{font-size:15px;font-weight:700}
+.campo input{height:54px;padding:0 14px;border:2px solid var(--borda);border-radius:12px;background:#FFFFFF;font-family:inherit;font-size:17px;color:var(--tinta)}
+.campo input:focus{outline:none;border-color:var(--tinta)}
+.campo input.falta{border-color:var(--erro);background:var(--erro-bg)}
+
+.q{scroll-margin-top:70px}
+.q.falta{border-color:var(--erro);box-shadow:0 0 0 1px var(--erro)}
+.num{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.perg{font-size:17px;line-height:1.55;font-weight:700}
+pre{margin:0;padding:12px 14px;border-radius:10px;background:var(--tinta);color:#F4F9E9;font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-x:auto;white-space:pre}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.alt{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 12px;border-radius:12px;border:2px solid var(--suave);background:#FFFFFF;cursor:pointer;font-size:16px;line-height:1.4}
+.alt .l{flex:none;width:30px;height:30px;border-radius:999px;border:2px solid var(--borda);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.alt:has(input:checked){border-color:var(--tinta);background:var(--sel);font-weight:700}
+.alt:has(input:checked) .l{background:var(--tinta);border-color:var(--tinta);color:#FFFFFF}
+.alt:has(input:focus-visible){outline:2px solid var(--azul);outline-offset:3px}
+
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:0 16px;border:0;border-radius:0;background:var(--tinta);color:#FFFFFF;font-family:inherit;font-size:18px;font-weight:700;cursor:pointer;outline:2px solid transparent;outline-offset:7px;transition:outline-color .18s ease,outline-offset .18s ease,box-shadow .18s ease,transform .1s ease;-webkit-tap-highlight-color:transparent}
+.btn:hover,.btn:focus-visible{outline-color:var(--azul);outline-offset:3px;box-shadow:0 10px 20px -12px rgba(21,50,67,.55)}
+.btn:active{outline-color:var(--tinta);outline-offset:1px;box-shadow:none;transform:scale(.98)}
+.btn[disabled]{opacity:.6;cursor:wait}
+.aviso{padding:12px 14px;border-radius:12px;background:var(--erro-bg);color:var(--erro);font-size:15px;line-height:1.45}
+.aviso a{color:var(--erro);font-weight:700}
+.nota{font-size:14px;text-align:center;color:var(--muted)}
+
+.fim{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center;align-items:center}
+.fim .ico{width:64px;height:64px;border-radius:999px;background:var(--ok-bg);display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="topo" id="topo">
+  <div class="topo-in"><span><b id="cont">0</b> de <b>40</b> respondidas</span><span id="modo" style="font-size:13px;font-weight:700;color:var(--erro)" hidden>Versão de teste</span></div>
+  <div class="barra"><div id="barra"></div></div>
+</div>
+
+<main id="principal">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <h1>Simulado · 2º ano</h1>
+    <p class="lead">Aprendizado de máquina, Python, o filme Matrix e realidade aumentada e virtual. São 40 questões; marque uma alternativa em cada.</p>
+  </div>
+
+  <section class="cartao" aria-label="Identificação">
+    <div class="campo"><label for="nome">Nome completo</label><input id="nome" type="text" autocomplete="name" placeholder="Como aparece na chamada"></div>
+    <div class="campo"><label for="turma">Turma</label><input id="turma" type="text" placeholder="Ex.: 2º A"></div>
+  </section>
+
+  <form id="form" novalidate>
+    <div id="questoes" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:22px">
+      <div id="aviso" class="aviso" role="alert" hidden></div>
+      <button class="btn" type="submit" id="enviar">Enviar respostas</button>
+      <p class="nota">Confira antes de enviar: depois não dá para mudar.</p>
+    </div>
+  </form>
+</main>
+
+<script id="dados" type="application/json">[{"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "x = 7\ny = 2\nprint(x // y, x % y)", "alternativas": ["3 1", "3.5 1", "3 0.5", "1 3"]}, {"secao": "Python", "pergunta": "O usuário digita 15. O que acontece?", "codigo": "idade = input(\"Idade: \")\nprint(idade + 1)", "alternativas": ["Mostra 16, somando os números", "Mostra 151, juntando os textos", "Dá erro, pois idade é texto (str)", "Mostra 15 1, separados por espaço"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "print(type(10 / 2))", "alternativas": ["<class 'int'>", "<class 'str'>", "<class 'float'>", "<class 'bool'>"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "nota = 7\nif nota >= 5:\n    print(\"Recuperação\")\nelif nota >= 7:\n    print(\"Aprovado\")\nelse:\n    print(\"Reprovado\")", "alternativas": ["Recuperação", "Aprovado", "Recuperação e Aprovado", "Reprovado"]}, {"secao": "Python", "pergunta": "Quais valores o código mostra?", "codigo": "for i in range(2, 10, 3):\n    print(i)", "alternativas": ["2, 5, 8 e 11", "3, 6 e 9", "2, 4, 6 e 8", "2, 5 e 8"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "n = 1\nwhile n < 20:\n    n = n * 2\nprint(n)", "alternativas": ["16", "20", "32", "64"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "frutas = [\"maçã\", \"uva\", \"pera\", \"kiwi\"]\nprint(frutas[1], frutas[-1])", "alternativas": ["uva kiwi", "maçã kiwi", "uva pera", "maçã pera"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "lista = [3, 1, 4]\nlista.append(1)\nlista.append(5)\nprint(len(lista), lista[3])", "alternativas": ["5 5", "5 1", "4 1", "5 4"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "nums = [10, 20, 30, 40, 50]\nprint(nums[1:3])", "alternativas": ["[20, 30, 40]", "[20, 30]", "[10, 20, 30]", "[30, 40]"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "print(5 > 3 and 2 > 4 or not False)", "alternativas": ["False", "True", "Erro de sintaxe", "None"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "soma = 0\nfor n in [4, 7, 1, 8]:\n    if n % 2 == 0:\n        soma = soma + n\nprint(soma)", "alternativas": ["12", "20", "8", "13"]}, {"secao": "Python", "pergunta": "O que acontece ao rodar o código?", "codigo": "nomes = [\"Ana\", \"Bia\", \"Caio\"]\nprint(nomes[3])", "alternativas": ["Mostra \"Caio\", o terceiro nome", "Mostra \"Ana\", voltando ao início", "Dá erro: o último índice válido é 2", "Mostra uma lista vazia: []"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "nome = \"Rui\"\nidade = 16\nprint(f\"{nome} tem {idade + 1} anos\")", "alternativas": ["Rui tem 161 anos", "Rui tem 17 anos", "{nome} tem {idade + 1} anos", "Rui tem idade + 1 anos"]}, {"secao": "Python", "pergunta": "Qual é a saída do código?", "codigo": "a = \"8\"\nb = int(a) * 2\nc = a * 2\nprint(b, c)", "alternativas": ["16 16", "16 88", "88 16", "Dá erro na linha de c"]}, {"secao": "Aprendizado de máquina", "pergunta": "Um modelo que prevê o preço de uma casa a partir da área e do número de quartos resolve uma tarefa de:", "codigo": null, "alternativas": ["Classificação, pois separa as casas em faixas de preço", "Agrupamento, pois junta casas com área parecida", "Classificação, pois usa atributos numéricos de entrada", "Regressão, pois o valor previsto é um número contínuo"]}, {"secao": "Aprendizado de máquina", "pergunta": "Um banco tem milhares de clientes, sem nenhuma classificação prévia, e quer descobrir grupos de clientes com perfis parecidos. Qual abordagem é a mais adequada?", "codigo": null, "alternativas": ["Supervisionada, com classificação", "Supervisionada, com regressão", "Não supervisionada, com regressão", "Não supervisionada, com agrupamento"]}, {"secao": "Aprendizado de máquina", "pergunta": "Um modelo acertou 99% dos exemplos de treino, mas só 60% dos exemplos de teste. Isso indica:", "codigo": null, "alternativas": ["Overfitting: decorou o treino e generaliza mal", "Underfitting: é simples demais para os dados", "Que o teste foi mal rotulado, pois o treino foi bem", "Que precisa de menos exemplos de treino"]}, {"secao": "Aprendizado de máquina", "pergunta": "Por que separamos os dados em um conjunto de treino e outro de teste?", "codigo": null, "alternativas": ["Para medir o desempenho em dados que o modelo nunca viu", "Para treinar mais rápido, usando só metade dos dados", "Para o modelo aprender duas vezes com os mesmos exemplos", "Para retirar da base os exemplos com rótulo errado"]}, {"secao": "Aprendizado de máquina", "pergunta": "Uma tabela para detectar spam tem as colunas: nº de links, tem a palavra \"grátis\", remetente conhecido e é spam. Qual coluna é o rótulo (classe)?", "codigo": null, "alternativas": ["tem a palavra \"grátis\"", "remetente conhecido", "nº de links", "é spam"]}, {"secao": "Aprendizado de máquina", "pergunta": "No k-NN com k = 3, os 3 vizinhos mais próximos de um novo ponto são 2 da classe \"aprovado\" e 1 da classe \"reprovado\". Qual é a classe prevista?", "codigo": null, "alternativas": ["Reprovado, se ele for o vizinho mais próximo", "Nenhuma, pois as classes ficaram divididas", "Aprovado, pela maioria dos 3 vizinhos", "Aprovado, por ser a classe mais comum na base"]}, {"secao": "Aprendizado de máquina", "pergunta": "Ao usar k = 1 no k-NN, o modelo tende a:", "codigo": null, "alternativas": ["Ficar simples demais e prever sempre a mesma classe", "Ignorar a distância e escolher um vizinho ao acaso", "Precisar de rótulos numéricos para conseguir prever", "Ficar sensível a ruído, seguindo cada exemplo de treino"]}, {"secao": "Aprendizado de máquina", "pergunta": "Em uma escola, 95 de cada 100 alunos são aprovados. Um modelo que sempre responde \"aprovado\" terá acurácia de:", "codigo": null, "alternativas": ["5%, pois não aprendeu nenhum padrão", "95%, mesmo sem ter aprendido nada útil", "50%, pois chuta entre duas classes", "100%, pois nunca erra um aprovado"]}, {"secao": "Aprendizado de máquina", "pergunta": "A expressão \"lixo entra, lixo sai\" no aprendizado de máquina significa que:", "codigo": null, "alternativas": ["Modelos mais complexos corrigem sozinhos dados ruins", "A qualidade do modelo depende da qualidade dos dados", "Dados com erros são ignorados pelo modelo no treino", "Os dados devem ser apagados depois do treinamento"]}, {"secao": "Aprendizado de máquina", "pergunta": "Qual frase descreve melhor a diferença entre programação tradicional e aprendizado de máquina?", "codigo": null, "alternativas": ["Na tradicional damos dados e respostas; no AM damos as regras, e o modelo infere os dados", "Nas duas o programador escreve as regras; o AM apenas executa essas regras mais rápido", "Na tradicional damos regras e dados; no AM damos dados e respostas e ele infere as regras", "Na tradicional o computador aprende com exemplos; no AM o programador escreve todas as regras"]}, {"secao": "Aprendizado de máquina", "pergunta": "Um modelo recebe fotos de folhas e diz se a planta está \"doente\" ou \"saudável\". Ele realiza:", "codigo": null, "alternativas": ["Regressão, pois mede o nível da doença", "Classificação binária, com duas classes", "Agrupamento, pois junta folhas parecidas", "Classificação multiclasse, com várias folhas"]}, {"secao": "Aprendizado de máquina", "pergunta": "Em uma base de dados usada para treinar um modelo, cada linha da tabela costuma representar:", "codigo": null, "alternativas": ["Um atributo medido em todos os exemplos", "Um exemplo (instância) com os seus atributos", "As classes possíveis que o modelo pode prever", "O resultado do modelo depois de treinado"]}, {"secao": "Filme Matrix", "pergunta": "No filme, a Matrix é:", "codigo": null, "alternativas": ["Um programa de treinamento usado apenas pelos rebeldes dentro da nave", "Uma realidade aumentada que as máquinas projetam nas ruas das cidades", "Um mundo virtual que os humanos criaram para fugir do domínio das máquinas", "Uma simulação que prende a mente humana para usar o corpo como energia"]}, {"secao": "Filme Matrix", "pergunta": "A escolha entre a pílula vermelha e a pílula azul representa:", "codigo": null, "alternativas": ["Lutar ao lado das máquinas ou ao lado dos humanos de Zion", "Entrar na Matrix pela primeira vez ou voltar para Zion", "Saber a verdade incômoda ou continuar na ilusão confortável", "Aceitar ser o Escolhido ou tornar-se um dos agentes"]}, {"secao": "Filme Matrix", "pergunta": "No filme, os agentes, como o Agente Smith, são:", "codigo": null, "alternativas": ["Humanos que traíram a resistência e foram presos", "Máquinas físicas que caçam as naves no mundo real", "Hackers rebeldes que invadem o sistema por dentro", "Programas que vigiam e protegem o sistema da Matrix"]}, {"secao": "Filme Matrix", "pergunta": "Sobre a inteligência artificial, o filme imagina máquinas que:", "codigo": null, "alternativas": ["Ganharam autonomia e passaram a dominar os humanos", "Seguem regras rígidas criadas para proteger os humanos", "Só funcionam enquanto um humano as está programando", "Foram desligadas depois de uma guerra vencida pelos humanos"]}, {"secao": "Filme Matrix", "pergunta": "Neo aprende kung fu em segundos ao \"carregar\" um programa. Comparando com o aprendizado de máquina real, é correto dizer que modelos reais:", "codigo": null, "alternativas": ["Também aprendem na hora, desde que o arquivo seja grande", "Aprendem copiando diretamente as ligações do cérebro humano", "Só aprendem quando alguém digita todas as regras à mão", "Precisam ser treinados com muitos exemplos, ao longo do tempo"]}, {"secao": "Filme Matrix", "pergunta": "Na cena do \"déjà vu\", em que um gato passa duas vezes do mesmo jeito, o filme indica que:", "codigo": null, "alternativas": ["As máquinas alteraram algo no código da Matrix", "Neo passou a ter o poder de prever o futuro", "A conexão da nave com a Matrix está falhando", "O Oráculo está mandando uma mensagem a Neo"]}, {"secao": "Filme Matrix", "pergunta": "A pergunta \"como saber se o que você vê é real?\", central no filme, se relaciona mais com qual tecnologia?", "codigo": null, "alternativas": ["Realidade aumentada, que sobrepõe objetos ao mundo real", "Visão computacional, que identifica o que a câmera vê", "Realidade aumentada, que substitui por completo o mundo real", "Realidade virtual, que imerge o usuário num ambiente simulado"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Qual é a principal diferença entre realidade aumentada (RA) e realidade virtual (RV)?", "codigo": null, "alternativas": ["A RA troca o mundo real por um ambiente virtual; a RV sobrepõe elementos virtuais ao mundo real", "A RA só funciona com óculos especiais; a RV só funciona na tela do celular", "A RA sobrepõe elementos virtuais ao mundo real; a RV troca o mundo real por um ambiente virtual", "A RA usa imagens em 2D; a RV usa imagens em 3D, mas as duas mostram o mundo real"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Pokémon GO, que mostra personagens na tela da câmera sobre a rua real, é um exemplo de:", "codigo": null, "alternativas": ["Realidade virtual", "Simulação total, como na Matrix", "Realidade aumentada", "Holograma projetado no ar"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "No treino de um piloto, o aluno usa óculos que bloqueiam a visão da sala e mostram uma cabine em 3D. Isso é:", "codigo": null, "alternativas": ["Realidade aumentada, pois a experiência depende de usar óculos", "Realidade aumentada, pois a cabine mostrada é de um avião real", "Realidade virtual, pois o usuário fica imerso num ambiente simulado", "Realidade virtual, pois mistura a sala real com a cabine virtual"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Um filtro de rede social que coloca orelhas de gato no seu rosto, em tempo real, usa:", "codigo": null, "alternativas": ["Realidade virtual, pois o rosto passa a ser todo digital", "Realidade aumentada, pois acrescenta elementos ao vídeo real", "Realidade virtual, pois depende da câmera frontal do celular", "Edição de vídeo comum, feita depois da gravação terminar"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Qual recurso é essencial para a sensação de imersão na realidade virtual?", "codigo": null, "alternativas": ["Acompanhar o movimento da cabeça e mudar a imagem conforme a pessoa olha", "Usar a câmera para mostrar o ambiente real que está em volta da pessoa", "Manter conexão com a internet durante todo o tempo em que o óculos é usado", "Exibir o conteúdo numa tela grande e nítida, sem a necessidade de óculos"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Um app de loja de móveis mostra, pela câmera, um sofá virtual em tamanho real dentro da sua sala. Ele usa:", "codigo": null, "alternativas": ["RA, para posicionar o móvel virtual no ambiente real", "RV, para simular uma sala nova com o sofá dentro", "RV, pois o sofá mostrado não existe de verdade ali", "RA, para trocar a sala inteira por um showroom virtual"]}, {"secao": "Realidade aumentada e virtual", "pergunta": "Uma limitação comum da realidade virtual é:", "codigo": null, "alternativas": ["Não conseguir mostrar imagens com profundidade, apenas em 2D", "Funcionar só ao ar livre, pois depende do sinal de GPS do aparelho", "Exigir que o usuário fique sempre de frente para um QR code", "Causar enjoo quando o movimento visto não bate com o que o corpo sente"]}]</script>
+<script src="config.js"></script>
+<script>
+{
+  // O link do Apps Script fica em config.js. Sem ele, a página roda em modo de teste.
+  const SERVIDOR = String((window.SIMULADO_CONFIG && window.SIMULADO_CONFIG.servidor) || "").trim();
+  const LIGADO = /^https:\/\/script\.google\.com\/.+\/exec$/.test(SERVIDOR);
+
+  const Q = JSON.parse(document.getElementById("dados").textContent);
+  const LETRAS = "ABCD";
+  const CHAVE = "simulado-2ano-rascunho";
+  const $ = (id) => document.getElementById(id);
+  $("modo").hidden = LIGADO;
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // monta as questões
+  let html = "", secao = "";
+  Q.forEach((q, i) => {
+    if (q.secao !== secao) { secao = q.secao; html += `<h2>${esc(secao)}</h2>`; }
+    html += `<section class="cartao q" id="q${i + 1}">
+      <span class="num">Questão ${i + 1}</span>
+      <p class="perg">${esc(q.pergunta)}</p>
+      ${q.codigo ? `<pre><code>${esc(q.codigo)}</code></pre>` : ""}
+      <fieldset><legend class="sr-only">Alternativas da questão ${i + 1}</legend>
+        ${q.alternativas.map((a, j) => `<label class="alt"><input class="sr-only" type="radio" name="q${i}" value="${LETRAS[j]}"><span class="l">${LETRAS[j]}</span><span>${esc(a)}</span></label>`).join("")}
+      </fieldset>
+    </section>`;
+  });
+  $("questoes").innerHTML = html;
+
+  // rascunho neste aparelho (se a página recarregar, nada se perde)
+  function lerRespostas() {
+    return Q.map((_, i) => { const m = document.querySelector(`input[name="q${i}"]:checked`); return m ? m.value : "-"; }).join("");
+  }
+  // identificador deste envio: se o aluno tocar em Enviar duas vezes, a planilha anota uma só
+  let envio = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  function salvarRascunho() {
+    try { localStorage.setItem(CHAVE, JSON.stringify({ nome: $("nome").value, turma: $("turma").value, r: lerRespostas(), envio })); } catch (e) {}
+  }
+  try {
+    const d = JSON.parse(localStorage.getItem(CHAVE) || "null");
+    if (d) {
+      if (/^[a-z0-9]{8,32}$/.test(d.envio || "")) envio = d.envio;
+      $("nome").value = d.nome || ""; $("turma").value = d.turma || "";
+      [...(d.r || "")].forEach((c, i) => { const el = document.querySelector(`input[name="q${i}"][value="${c}"]`); if (el) el.checked = true; });
+    }
+  } catch (e) {}
+
+  function atualizar() {
+    const n = [...lerRespostas()].filter((c) => c !== "-").length;
+    $("cont").textContent = n;
+    $("barra").style.width = (100 * n / Q.length) + "%";
+  }
+  document.addEventListener("change", (ev) => {
+    const q = ev.target.closest && ev.target.closest(".q");
+    if (q) q.classList.remove("falta");
+    atualizar(); salvarRascunho();
+  });
+  ["nome", "turma"].forEach((id) => $(id).addEventListener("input", () => { $(id).classList.remove("falta"); salvarRascunho(); }));
+  atualizar();
+
+  async function enviarDados(corpo) {
+    const body = JSON.stringify(corpo);
+    try {
+      const r = await fetch(SERVIDOR, { method: "POST", body });
+      const j = await r.json();
+      if (!j.ok) { const e = new Error(j.erro || "erro na planilha"); e.paraAluno = j.erro || ""; throw e; }
+      return true;
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e; // a planilha respondeu, mas com erro
+      await fetch(SERVIDOR, { method: "POST", mode: "no-cors", body }); // segunda via, sem ler a resposta
+      return true;
+    }
+  }
+
+  let confirmouBrancos = false;
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const aviso = $("aviso");
+    aviso.hidden = true;
+    const nome = $("nome").value.trim().replace(/\s+/g, " ");
+    const turma = $("turma").value.trim();
+    if (!nome || !turma) {
+      if (!nome) $("nome").classList.add("falta");
+      if (!turma) $("turma").classList.add("falta");
+      aviso.textContent = "Preencha seu nome e sua turma no topo da página.";
+      aviso.hidden = false;
+      (nome ? $("turma") : $("nome")).focus();
+      return;
+    }
+    const r = lerRespostas();
+    const brancos = [...r].map((c, i) => (c === "-" ? i + 1 : 0)).filter(Boolean);
+    document.querySelectorAll(".q").forEach((el, i) => el.classList.toggle("falta", r[i] === "-"));
+    if (brancos.length && !confirmouBrancos) {
+      confirmouBrancos = true;
+      aviso.innerHTML = `Você deixou ${brancos.length === 1 ? "1 questão" : brancos.length + " questões"} em branco: ` +
+        brancos.map((n) => `<a href="#q${n}">${n}</a>`).join(", ") +
+        `. Toque em um número para ir até ela, ou toque em Enviar de novo para mandar assim mesmo.`;
+      aviso.hidden = false;
+      return;
+    }
+    const btn = $("enviar");
+    btn.disabled = true; btn.textContent = "Enviando…";
+    try {
+      if (LIGADO) await enviarDados({ acao: "enviarRespostas", dados: { envio, nome, turma, respostas: r } });
+      else await new Promise((ok) => setTimeout(ok, 600)); // modo de teste: não envia nada
+      try { localStorage.removeItem(CHAVE); } catch (e) {}
+      $("topo").hidden = true;
+      $("principal").innerHTML = `<div class="fim">
+        <div class="ico"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#2F5640" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></div>
+        <h1>Respostas enviadas</h1>
+        <p class="lead">Obrigado, ${esc(nome)}. Pode fechar esta página.</p>
+        ${LIGADO ? "" : `<p class="nota">Versão de teste: nada foi enviado para a planilha.</p>`}
+      </div>`;
+      window.scrollTo(0, 0);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Enviar respostas";
+      aviso.textContent = e.paraAluno ||
+        "Não foi possível enviar. Confira a internet e toque em Enviar de novo; suas respostas continuam salvas aqui.";
+      aviso.hidden = false;
+    }
+  });
+}
+</script>
+</body>
+</html>
