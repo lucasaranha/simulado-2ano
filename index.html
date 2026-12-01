@@ -197,16 +197,27 @@ fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
     salvarRascunho();
   }
 
-  // abrir e fechar: o professor marca "Aberto" na aba Controle da planilha
+  // abrir e fechar: o professor marca "Aberto" na aba Controle da planilha (com ou sem horário)
   let espera = 0;
+  const ESPERA = $("fechado-texto").textContent;
+  const quando = (t) => String(t).replace(/^(\d\d\/\d\d)\/\d{4} (\d\d:\d\d)$/, "$1 às $2"); // "01/12/2026 07:00" → "01/12 às 07:00"
   async function verificar() {
     clearTimeout(espera);
     $("verificar").disabled = true;
-    let aberto = true; // se não der para perguntar, mostra as questões: o servidor confere de novo no envio
-    try { const j = await (await fetch(SERVIDOR)).json(); aberto = j.aberto !== false; } catch (e) {}
+    let aberto = true, j = {}; // se não der para perguntar, mostra as questões: o servidor confere de novo no envio
+    try { j = (await (await fetch(SERVIDOR)).json()) || {}; aberto = j.aberto !== false; } catch (e) {}
     $("verificar").disabled = false;
     if (aberto) return comecar();
-    $("fechado-titulo").textContent = "O simulado ainda não foi liberado.";
+    let titulo = "O simulado ainda não foi liberado.", texto = ESPERA;
+    if (j.situacao === "antes" && j.abre) {
+      titulo = `O simulado abre em ${quando(j.abre)}.`;
+      texto = "Preencha seu nome e sua turma e deixe esta página aberta: as questões aparecem sozinhas na hora.";
+    } else if (j.situacao === "encerrado") {
+      titulo = "O simulado foi encerrado.";
+      texto = (j.fecha ? `O prazo terminou em ${quando(j.fecha)}. ` : "") + "Se você não conseguiu enviar, avise o professor.";
+    }
+    $("fechado-titulo").textContent = titulo;
+    $("fechado-texto").textContent = texto;
     $("fechado-texto").hidden = false;
     $("verificar").hidden = false;
     espera = setTimeout(verificar, 30000 + Math.random() * 10000);

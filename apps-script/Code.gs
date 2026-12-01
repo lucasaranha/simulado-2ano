@@ -11,8 +11,9 @@
  *      (Executar como: Eu · Quem pode acessar: Qualquer pessoa) e cole o link /exec em config.js.
  *      Versão nova do arquivo: Implantar > Gerenciar implantações > lápis > Versão: Nova versão.
  *
- * No dia: na aba "Controle", marque "Aberto" no começo da aula. Fechado, a página
- * não mostra as questões e o servidor recusa envios. Desmarque depois que todos enviarem.
+ * No dia: na aba "Controle", marque "Aberto". Fechado, a página não mostra as questões
+ * e o servidor recusa envios. Para abrir e fechar sozinho, preencha "Abre em" e "Fecha em"
+ * (horário de Brasília) e deixe "Aberto" marcado: fora desse horário fica fechado.
  */
 
 const FUSO = 'America/Sao_Paulo';
@@ -20,7 +21,7 @@ const NOME_PLANILHA = 'Simulado 2º ano · respostas';
 const NOME_ABA = 'Respostas';
 const NOME_CONTROLE = 'Controle';
 const TOTAL = 40;
-const VERSAO_PLANILHA = '2';
+const VERSAO_PLANILHA = '3';
 
 const CABECALHO = ['Enviado em', 'Nome', 'Turma', 'Acertos', 'Em branco',
   'Saídas da página', 'Tempo fora (min)', 'Duração (min)', 'Envio']
@@ -38,15 +39,32 @@ const FORMULA_ACERTOS = '=IF(REGEXMATCH(' + NOME_CONTROLE + '!R3C2,"^[A-D]{' + T
   'ARRAYFORMULA(SUM(--(RC' + COL_Q1 + ':RC' + COL_QN + '=MID(' + NOME_CONTROLE + '!R3C2,' +
   'COLUMN(RC' + COL_Q1 + ':RC' + COL_QN + ')-' + (COL_Q1 - 1) + ',1)))),"")';
 
+// Aba Controle: B1 = Aberto, B2 = gabarito, B6 = Abre em, B7 = Fecha em.
+// B8 escreve o horário por extenso (com o nome do mês), para conferir se a data foi entendida.
+const POR_EXTENSO = function (c) {
+  return 'DAY(' + c + ')&" de "&TEXT(' + c + ',"mmmm")&" de "&YEAR(' + c + ')&", "&TEXT(' + c + ',"hh:mm")';
+};
+const FORMULA_HORARIO =
+  '=IF(OR(AND(B6<>"",NOT(ISNUMBER(B6))),AND(B7<>"",NOT(ISNUMBER(B7)))),"Data inválida. Digite assim: 01/12/2026 07:00",' +
+  'IF(AND(ISNUMBER(B6),ISNUMBER(B7),B7<=B6),"""Fecha em"" precisa ser depois de ""Abre em""",' +
+  'IF(AND(B6="",B7=""),"Sem horário: abre e fecha só pela caixinha Aberto",' +
+  'IF(B6="","Abre quando Aberto estiver marcado","Abre em "&' + POR_EXTENSO('B6') + ')&' +
+  'IF(B7=""," · sem hora para fechar"," · fecha em "&' + POR_EXTENSO('B7') + ')&' +
+  'IF(B1,""," · Atenção: marque Aberto, senão fica fechado"))))';
+
 /** Abrir o link /exec no navegador mostra se o servidor está no ar e se o simulado está aberto. */
 function doGet() {
-  let aberto = null;
+  let s = null;
   try {
-    aberto = estaAberto_(true);
+    s = situacao_(true);
   } catch (err) {
     console.error(err);
   }
-  return json_({ ok: true, servico: 'Simulado 2º ano', aberto: aberto });
+  return json_({
+    ok: true, servico: 'Simulado 2º ano',
+    aberto: s ? s.situacao === 'aberto' : null,
+    situacao: s && s.situacao, abre: s && s.abre, fecha: s && s.fecha
+  });
 }
 
 /** A página manda o pedido como texto JSON: { acao, dados }. */
@@ -75,9 +93,9 @@ function configurar() {
     configurarPlanilha_();
     PropertiesService.getScriptProperties().setProperty('VERSAO_PLANILHA', VERSAO_PLANILHA);
   });
-  CacheService.getScriptCache().remove('aberto');
+  CacheService.getScriptCache().removeAll(['aberto', 'situacao']);
   console.log('Planilha de respostas: ' + planilha_().getUrl());
-  console.log('Na aba "Controle": cole o gabarito em B2 e marque "Aberto" quando a aula começar.');
+  console.log('Na aba "Controle": cole o gabarito em B2 e marque "Aberto" (com ou sem horário em B6 e B7).');
 }
 
 function registrar_(x) {
@@ -99,7 +117,11 @@ function registrar_(x) {
     preparar_();
     const cache = CacheService.getScriptCache();
     if (cache.get('envio_' + envio)) return { repetido: true }; // já anotado: confirma de novo
-    if (!estaAberto_(false)) {
+    const s = situacao_(false);
+    if (s.situacao === 'encerrado') {
+      falha_('O prazo do simulado terminou. Suas respostas continuam salvas neste aparelho: avise o professor.');
+    }
+    if (s.situacao !== 'aberto') {
       falha_('O simulado está fechado. Suas respostas continuam salvas neste aparelho: avise o professor.');
     }
     const letras = respostas.split('');
@@ -116,18 +138,39 @@ function registrar_(x) {
 
 /* ---------- abrir e fechar ---------- */
 
+// situacao: 'aberto', 'fechado' (Aberto desmarcado), 'antes' (marcado, mas antes de "Abre em")
+// ou 'encerrado' (depois de "Fecha em"). Data que não dá para ler deixa fechado.
 // usarCache: a página pergunta muito (cada aluno, a cada ~30 s); o envio sempre lê a planilha.
-function estaAberto_(usarCache) {
+function situacao_(usarCache) {
   const cache = CacheService.getScriptCache();
   if (usarCache) {
-    const guardado = cache.get('aberto');
-    if (guardado !== null) return guardado === '1';
+    const guardado = cache.get('situacao');
+    if (guardado) return JSON.parse(guardado);
   }
   const controle = usarCache ? controleSeExistir_() : abaControle_();
   if (!controle) return null; // ainda não configurado: a página mostra as questões e o envio decide
-  const aberto = controle.getRange('B1').getValue() === true;
-  cache.put('aberto', aberto ? '1' : '0', 10);
-  return aberto;
+  const v = controle.getRange('B1:B7').getValues();
+  const marcado = v[0][0] === true;
+  const abre = v[5][0];
+  const fecha = v[6][0];
+  const agora = Date.now();
+  let situacao;
+  if ((abre !== '' && !ehData_(abre)) || (fecha !== '' && !ehData_(fecha))) situacao = 'fechado';
+  else if (fecha !== '' && agora >= fecha.getTime()) situacao = 'encerrado';
+  else if (!marcado) situacao = 'fechado';
+  else if (abre !== '' && agora < abre.getTime()) situacao = 'antes';
+  else situacao = 'aberto';
+  const s = { situacao: situacao, abre: dataTexto_(abre), fecha: dataTexto_(fecha) };
+  cache.put('situacao', JSON.stringify(s), 10);
+  return s;
+}
+
+function ehData_(x) {
+  return Object.prototype.toString.call(x) === '[object Date]' && !isNaN(x.getTime());
+}
+
+function dataTexto_(x) {
+  return ehData_(x) ? Utilities.formatDate(x, FUSO, 'dd/MM/yyyy HH:mm') : null;
 }
 
 /* ---------- planilha ---------- */
@@ -143,6 +186,8 @@ function preparar_() {
 function configurarPlanilha_() {
   const ss = planilha_();
   if (ss.getName() !== NOME_PLANILHA) ss.rename(NOME_PLANILHA);
+  // "Abre em" e "Fecha em" valem no fuso da planilha: deixa no horário de Brasília
+  if (ss.getSpreadsheetTimeZone() !== FUSO) ss.setSpreadsheetTimeZone(FUSO);
   const aba = aba_();
   // A versão 1 tinha "Envio" na coluna F: insere F a H e as respostas antigas andam junto.
   if (String(aba.getRange(1, COL_SAIDAS).getValue()) === 'Envio') {
@@ -151,7 +196,7 @@ function configurarPlanilha_() {
   garantirColunas_(aba);
   aba.getRange(1, 1, 1, CABECALHO.length).setValues([CABECALHO]).setFontWeight('bold');
   formatar_(aba);
-  abaControle_(); // antes das fórmulas, que leem o gabarito de lá
+  horario_(abaControle_()); // antes das fórmulas, que leem o gabarito de lá
   const linhas = aba.getLastRow() - 1;
   if (linhas > 0) aba.getRange(2, COL_ACERTOS, linhas, 1).setFormulaR1C1(FORMULA_ACERTOS);
 }
@@ -217,14 +262,27 @@ function abaControle_() {
   c.getRange('B4').setFormula('=IF(B2="","Cole as ' + TOTAL + ' letras do gabarito em B2",' +
     'IF(REGEXMATCH(B3,"^[A-D]{' + TOTAL + '}$"),"Gabarito OK: ' + TOTAL + ' letras",' +
     '"O gabarito precisa ter ' + TOTAL + ' letras de A a D (agora tem "&LEN(B3)&")"))');
-  c.getRange('A6:A8').setValues([
-    ['Marque "Aberto" no começo da aula: só assim a página mostra as questões e aceita envios.'],
-    ['Desmarque depois que todos enviarem.'],
-    ['O gabarito fica só aqui. Não coloque no GitHub: o repositório é público.']
-  ]);
+  horario_(c);
   c.setColumnWidth(1, 170);
   c.setColumnWidth(2, 420);
   return c;
+}
+
+// Linhas 6 a 8: "Abre em", "Fecha em" e o horário por extenso. Numa aba Controle da versão 2,
+// troca os avisos antigos (que ficavam em A6:A8) por estas linhas, sem mexer em B1 a B4.
+function horario_(c) {
+  if (c.getRange('A6').getValue() === 'Abre em') return;
+  c.getRange('A6:A14').clearContent();
+  c.getRange('A6:A8').setValues([['Abre em'], ['Fecha em'], ['Horário']]).setFontWeight('bold');
+  c.getRange('B6:B7').setNumberFormat('dd/mm/yyyy hh:mm');
+  c.getRange('B8').setFormula(FORMULA_HORARIO);
+  c.getRange('A10:A14').setValues([
+    ['Marque "Aberto" para liberar: só assim a página mostra as questões e aceita envios.'],
+    ['Com "Abre em" e "Fecha em" preenchidos, ele abre e fecha sozinho nesse horário (com "Aberto" marcado).'],
+    ['Horário de Brasília. Digite dia/mês/ano e hora, por exemplo 01/12/2026 07:00, e confira em B8.'],
+    ['Para fechar antes da hora, desmarque "Aberto". Sem horário, fecha só quando você desmarcar.'],
+    ['O gabarito fica só aqui. Não coloque no GitHub: o repositório é público.']
+  ]).setFontWeight('normal');
 }
 
 // Só lê: não cria nada (a página pergunta sem trava, muitas vezes ao mesmo tempo).
